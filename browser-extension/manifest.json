@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Моё обучение — домашка VPa05",
+  "description": "Чек-лист и заметки рядом с видео VPa05 на Зерокодере.",
+  "version": "1.0.0",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://university.zerocoder.ru/pl/teach/control/lesson/view*"],
+      "js": ["homework.js", "lesson-panel.js"]
+    },
+    {
+      "matches": ["https://ucheba-prostranstvo-2026.softcrane512.chatgpt.site/*"],
+      "js": ["site-sync.js"]
+    }
+  ]
+}

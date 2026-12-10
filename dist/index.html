@@ -45,4 +45,17 @@ label{color:#594f67;font-size:.875rem}
 input[type=checkbox]{accent-color:#624390}
 body.companion h1{font-family:Georgia,serif;font-size:25px;line-height:1.16;color:#352347}
 @media(max-width:850px){.top{padding:16px;flex-wrap:wrap}.top h1{font-size:30px}}
-</style></head><body><aside><div class="brand"><span>Моё</span> обучение</div><nav class="nav" id="nav"></nav></aside><main id="app"></main><dialog id="modal"></dialog><script src="app.js"></script></body></html>
+
+.homework-panel{padding:0;overflow:auto;background:#fffdf9;}
+.homework-panel .homework-header{padding:20px 22px 15px;border-bottom:1px solid #e8dfeb;background:#f3e8fa}
+.homework-header h2{margin:0 0 4px}
+.homework-inner{padding:18px 22px}
+.homework-inner .check{align-items:flex-start;padding:12px 0}
+.homework-inner .check input[type=checkbox]{width:17px;height:17px;flex-shrink:0;margin-top:3px}
+.homework-inner .check textarea{width:100%;margin-top:7px}
+.homework-inner details summary{cursor:pointer;color:#593d75;font-weight:650;margin:7px 0}
+.homework-inner fieldset{margin:0;border:0;padding:0}
+.homework-inner legend{font-weight:750;margin:12px 0 4px}
+.homework-panel[hidden]{display:none}
+.homework-inner .assignment{line-height:1.55}
+</style></head><body><aside><div class="brand"><span>Моё</span> обучение</div><nav class="nav" id="nav"></nav></aside><main id="app"></main><dialog id="modal"></dialog><script src="homework.js"></script><script src="app.js"></script></body></html>
