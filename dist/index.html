@@ -13,4 +13,36 @@ body.companion .lesson-shell{display:block}
 a.button{text-decoration:none;display:inline-block}
 .day.outside:not(.selected){opacity:.6}
 @media(max-width:850px){.lesson-shell{display:block}.lessonbox{position:static;max-height:none;margin-top:14px}}
-</style></head><body><aside><div class="brand">✳ <span>моё</span> обучение</div><nav class="nav" id="nav"></nav><div class="aside-foot">✦ Учиться в своём темпе — тоже план.<br><br>Твоё пространство для идей и практики.</div></aside><main id="app"></main><dialog id="modal"></dialog><script src="app.js"></script></body></html>
+
+:root{color:#27223a;background:#fcfaf7;color-scheme:light}
+aside{background:#242036;color:#fff;border:0}
+.brand{font-family:Georgia,serif;font-size:25px;line-height:1.15;letter-spacing:-.03em}
+.brand span{color:#e2c8ff}
+.nav button{color:#e6dff0}
+.nav button:hover{background:#3e3552}
+.nav button.active{background:#e9dafb;color:#3e285e}
+.top{border:1px solid #ece1d9;border-radius:22px;padding:24px;
+  background-color:#fffdf9;background-image:
+  linear-gradient(90deg,#fffdfa 40%,#fffdfa00),
+  repeating-linear-gradient(0deg,#0000 0 19px,#ebddd3 19px 20px),
+  repeating-linear-gradient(90deg,#0000 0 57px,#efe3d9 57px 58px);
+  border-left:5px solid #be633f}
+.top h1{font-family:Georgia,serif;font-size:clamp(29px,4vw,47px);line-height:1.07;letter-spacing:-.035em;color:#352347}
+.eyebrow{color:#75548b}
+.muted,.tag{color:#635b70}
+.card{border-color:#e8e0ec;box-shadow:0 6px 20px #2c1b4010}
+.button,button.primary,.day.selected{background:#624390}
+a,.linkbutton{color:#583580}
+.secondary{color:#423651;border-color:#e5dbe9}
+.day{color:#655b73}
+.day:hover,.secondary:hover{border-color:#9c80b7}
+.day:not(.selected) .dot{background:#936fba}
+.note{background:#f2ecfa;color:#513c68}
+label{color:#594f67;font-size:.875rem}
+.lessonbox{border-top:4px solid #9163b7}
+.lessonbox h2{font-family:Georgia,serif;font-size:24px}
+.check{border-color:#eae0ef}
+input[type=checkbox]{accent-color:#624390}
+body.companion h1{font-family:Georgia,serif;font-size:25px;line-height:1.16;color:#352347}
+@media(max-width:850px){.top{padding:16px;flex-wrap:wrap}.top h1{font-size:30px}}
+</style></head><body><aside><div class="brand"><span>Моё</span> обучение</div><nav class="nav" id="nav"></nav></aside><main id="app"></main><dialog id="modal"></dialog><script src="app.js"></script></body></html>
