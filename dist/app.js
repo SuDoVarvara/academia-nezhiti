@@ -3,7 +3,7 @@ const key='my-study-space-v1';let db;try{db=JSON.parse(localStorage.getItem(key)
 function save() {
   localStorage.setItem(key,JSON.stringify(db));
   const lesson = db.lessons.find(item => item.id === 'vpa05');
-  if (lesson) window.dispatchEvent(new CustomEvent('zerocoder-homework-save', {detail: sharedHomework(lesson)}));
+  if (lesson) window.dispatchEvent(new CustomEvent('zerocoder-homework-save', {detail: JSON.stringify(sharedHomework(lesson))}));
 }function localDate(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}function esc(x=''){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function course(id){return courses.find(c=>c.id===id)}function done(l){return l.homework?!!l.submitted:!!l.viewed}function courseLessons(id) {
   return db.lessons.filter(lesson => lesson.course === id)
     .map((lesson, index) => ({lesson, order: lesson.order || index + 1}))
@@ -59,7 +59,7 @@ function lessonPage() {
   <div class="row">${external ? `<a class="button" href="${esc(external)}">Открыть урок</a>` : `<a href="${courseInfo.url}">Открыть курс</a>`}
   <button class="secondary" onclick="toggleHomework(true)">Показать домашку</button>
   <button class="secondary" onclick="planLesson()">Запланировать урок</button></div>
-  ${lesson.id === 'vpa05' ? '<p class="muted small">Панель прямо на странице видео доступна с расширением браузера. <a href="study-homework-extension.zip" download>Скачать расширение</a></p>' : ''}
+  ${lesson.id === 'vpa05' ? '<p class="muted small">Панель прямо на странице видео доступна с расширением браузера. <a href="study-homework-extension.zip" download>Скачать расширение для Safari, Chrome или Edge</a></p>' : ''}
   <div class="form"><label>Ссылка на урок<input type="url" value="${esc(lesson.url||'')}" onchange="setLesson('url', this.value); render()"></label></div></div>`;
   $('#app').innerHTML = heading + `<div class="lesson-shell">${companion ? '' : material}${homeworkPanel(lesson, companion)}</div>`;
 }
@@ -146,8 +146,11 @@ save();
 window.addEventListener('zerocoder-homework-sync', event => {
   const lesson = db.lessons.find(item => item.id === 'vpa05');
   if (!lesson || !event.detail) return;
+  let value;
+  try { value = JSON.parse(event.detail); } catch { return; }
+  if (!value || typeof value !== 'object') return;
   for (const field of SHARED_HOMEWORK_FIELDS) {
-    if (Object.hasOwn(event.detail, field)) lesson[field] = event.detail[field];
+    if (Object.hasOwn(value, field)) lesson[field] = value[field];
   }
   localStorage.setItem(key, JSON.stringify(db));
   if (!document.activeElement?.matches('textarea,input,select')) render();

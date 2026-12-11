@@ -1,8 +1,9 @@
 (async () => {
+  const extension = globalThis.browser ?? globalThis.chrome;
   if (new URL(location.href).searchParams.get('id') !== '349871418') return;
 
   const key = 'vpa05Homework';
-  const record = await chrome.storage.local.get([key, 'vpa05PanelOpen']);
+  const record = await extension.storage.local.get([key, 'vpa05PanelOpen']);
   let lesson = {id: 'vpa05', ...record[key]};
   populateHomework(lesson);
   const host = document.createElement('div');
@@ -43,13 +44,13 @@
   root.append(launcher, panel);
 
   function save() {
-    return chrome.storage.local.set({[key]: sharedHomework(lesson)});
+    return extension.storage.local.set({[key]: sharedHomework(lesson)});
   }
   function show(visible) {
     panel.hidden = !visible;
     launcher.hidden = visible;
     document.body.classList.toggle('zerocoder-study-panel-open', visible);
-    chrome.storage.local.set({vpa05PanelOpen: visible});
+    extension.storage.local.set({vpa05PanelOpen: visible});
   }
   function escape(value = '') {
     return String(value).replace(/[&<>"']/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -95,7 +96,7 @@
     save();
     render();
   });
-  chrome.storage.onChanged.addListener((changes, area) => {
+  extension.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local' || !changes[key]?.newValue) return;
     const updated = changes[key].newValue;
     if (JSON.stringify(updated) === JSON.stringify(sharedHomework(lesson))) return;
