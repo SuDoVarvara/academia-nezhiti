@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Моё обучение — домашка VPa05",
   "description": "Чек-лист и заметки рядом с видео VPa05 на Зерокодере.",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "permissions": [
     "storage"
   ],
@@ -13,6 +13,7 @@
       ],
       "js": [
         "homework.js",
+        "lesson-source.js",
         "lesson-panel.js"
       ]
     },
@@ -21,6 +22,8 @@
         "https://ucheba-prostranstvo-2026.softcrane512.chatgpt.site/*"
       ],
       "js": [
+        "homework.js",
+        "lesson-source.js",
         "site-sync.js"
       ]
     }

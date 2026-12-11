@@ -25,9 +25,9 @@ function populateHomework(lesson) {
   lesson.homeworkSeeded = true;
 }
 
-const SHARED_HOMEWORK_FIELDS = ['description', 'checklist', 'notes', 'resources', 'ideas', 'homeworkSeeded'];
+const SHARED_HOMEWORK_FIELDS = ['description', 'checklist', 'notes', 'resources', 'ideas', 'homeworkSeeded', 'optional', 'source', 'autoNotes'];
 function sharedHomework(lesson) {
   return Object.fromEntries(SHARED_HOMEWORK_FIELDS.map(field => [
-    field, lesson[field] ?? (field === 'checklist' ? [] : field === 'homeworkSeeded' ? false : '')
+    field, lesson[field] ?? (['checklist', 'optional'].includes(field) ? [] : field === 'homeworkSeeded' ? false : '')
   ]));
 }

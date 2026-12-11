@@ -58,4 +58,23 @@ body.companion h1{font-family:Georgia,serif;font-size:25px;line-height:1.16;colo
 .homework-inner legend{font-weight:750;margin:12px 0 4px}
 .homework-panel[hidden]{display:none}
 .homework-inner .assignment{line-height:1.55}
-</style></head><body><aside><div class="brand"><span>Моё</span> обучение</div><nav class="nav" id="nav"></nav></aside><main id="app"></main><dialog id="modal"></dialog><script src="homework.js"></script><script src="app.js"></script></body></html>
+
+:root{color:#241b2f;background:#fff7e6}
+aside{background:#251a35;border-right:4px solid #100c19}
+.top{border:3px solid #261b34;border-radius:16px;background:#ffe4a3;box-shadow:5px 5px 0 #261b34}
+.top h1{font-family:system-ui,sans-serif;font-style:italic;font-weight:900;text-shadow:2px 2px #fff3d4}
+.card{border:2px solid #2d223c;box-shadow:3px 4px 0 #e7d6bc;border-radius:14px}
+.card h2{color:#322243}
+.day{border-color:#d7c7da;border-width:2px;color:#433350}
+.day.selected,.button,button.primary{background:#573496;color:white;border:2px solid #2d2040}
+.secondary{border:2px solid #543963;background:#fffdf6;color:#3b254c}
+button.linkbutton,a{color:#492979}
+.homework-panel{max-height:calc(100dvh - 30px)}
+.homework-panel .homework-header{border-bottom:3px solid #2d223c;background:#301e48;color:#fff4db}
+.homework-panel .homework-header h2,.homework-panel .homework-header button{color:#fff4db}
+.study-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 16px}
+.study-tabs button{border:2px solid #301e48;border-radius:8px;background:#fff4dc;padding:6px 10px;color:#301e48;font-weight:750}
+.study-tabs button[aria-pressed=true]{background:#301e48;color:#fff4dc}
+.auto-notes{white-space:pre-wrap;background:#e8f4e3;border-left:4px solid #42815f;border-radius:5px;padding:12px}
+.assignment-count{font-weight:750;color:#573496}
+</style></head><body><aside><div class="brand"><span>Моё</span> обучение</div><nav class="nav" id="nav"></nav></aside><main id="app"></main><dialog id="modal"></dialog><script src="homework.js"></script><script src="lesson-source.js"></script><script src="app.js"></script></body></html>

@@ -1,11 +1,14 @@
 const courses=[['Профессия вайб-кодер 2.0','935833140','#8d79e9'],['Промпт-инжиниринг 3.0','934805566','#ed8c92'],['Q&A сессии и Практикумы','929018461','#eba955'],['ChatGPT и Codex: с нуля до профи','935941520','#6aace5'],['VIBE-CODING и автономные агенты','934661002','#50b8ad'],['Нейроклуб','768651605','#d18bca'],['Нейроускорение (индивидуальный)','935979764','#d4a65e']].map(([name,id,color])=>({name,id,color,url:'https://university.zerocoder.ru/teach/control/stream/view/id/'+id}));
-const key='my-study-space-v1';let db;try{db=JSON.parse(localStorage.getItem(key))||{}}catch{db={}};db.lessons??=[{id:'vpa05',course:'935833140',module:'Модуль 1. Введение в профессию',title:'VPa05. Создаём напоминалку и генератор паролей',url:'https://university.zerocoder.ru/pl/teach/control/lesson/view?id=349871418',homework:true,description:'',checklist:[],viewed:false,submitted:false},{id:'vpa06',course:'935833140',module:'Модуль 1. Введение в профессию',title:'VPa06. Кейс: PDF-чек-мейкер',url:'',homework:true,description:'',checklist:[]}];db.events??=[];db.projects??=[];let page='calendar',view='week',date=new Date(),selected=localDate(date),courseId='',lessonId='';const $=s=>document.querySelector(s);
-function save() {
+const key='my-study-space-v1';let db;try{db=JSON.parse(localStorage.getItem(key))||{}}catch{db={}};db.lessons??=[{id:'vpa05',course:'935833140',module:'Модуль 1. Введение в профессию',title:'VPa05. Создаём напоминалку и генератор паролей',url:'https://university.zerocoder.ru/pl/teach/control/lesson/view?id=349871418',homework:true,description:'',checklist:[],viewed:false,submitted:false},{id:'vpa06',course:'935833140',module:'Модуль 1. Введение в профессию',title:'VPa06. Кейс: PDF-чек-мейкер',url:'https://university.zerocoder.ru/pl/teach/control/lesson/view?id=349871419',homework:true,description:'',checklist:[]}];db.events??=[];db.projects??=[];let page='calendar',view='week',date=new Date(),selected=localDate(date),courseId='',lessonId='';const $=s=>document.querySelector(s);
+function save(lesson, field) {
   localStorage.setItem(key,JSON.stringify(db));
-  const lesson = db.lessons.find(item => item.id === 'vpa05');
-  if (lesson) window.dispatchEvent(new CustomEvent('zerocoder-homework-save', {detail: JSON.stringify(sharedHomework(lesson))}));
-}function localDate(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}function esc(x=''){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function course(id){return courses.find(c=>c.id===id)}function done(l){return l.homework?!!l.submitted:!!l.viewed}function courseLessons(id) {
-  return db.lessons.filter(lesson => lesson.course === id)
+  const id = lesson && sourceLessonId(lesson.url);
+  if (id) window.dispatchEvent(new CustomEvent('zerocoder-homework-save', {
+    detail: JSON.stringify({id, value: sharedHomework(lesson), field})
+  }));
+}
+function localDate(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}function esc(x=''){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function course(id){return courses.find(c=>c.id===id)}function done(l){return l.homework?!!l.submitted:!!l.viewed}function courseLessons(id) {
+  return db.lessons.filter(lesson => lesson.course === id && !lesson.captureOnly)
     .map((lesson, index) => ({lesson, order: lesson.order || index + 1}))
     .sort((a, b) => a.order - b.order)
     .map(entry => entry.lesson);
@@ -19,6 +22,7 @@ function openLesson(id) {
   if (!lesson) return go('courses');
   const first = next(lesson.course);
   homeworkVisible = true;
+  homeworkSection = 'assignment';
   lessonId = !done(lesson) && first ? first.id : lesson.id;
   page='lesson'; render();
 }
@@ -43,8 +47,13 @@ function addEvent(e){e.preventDefault();let f=new FormData(e.target);db.events.p
 function courseList(){$('#app').innerHTML=head('Мои курсы','Семь программ, один удобный маршрут')+`<div class="coursegrid">${courses.map(c=>{let ls=db.lessons.filter(l=>l.course===c.id),n=next(c.id);return `<div class="card course"><div class="course-line" style="--color:${c.color}"></div><span class="tag">ЗЕРОКОДЕР</span><h3>${esc(c.name)}</h3><div class="muted small">${ls.length?'Добавлено уроков: '+ls.length:'Программа ещё не добавлена'}</div><p class="small" style="color:#6959cc">${n?esc(n.title):''}</p><button class="linkbutton" onclick="openCourse('${c.id}')">Открыть курс</button></div>`}).join('')}</div>`}function coursePage(){let c=course(courseId),ls=courseLessons(courseId),n=next(courseId);$('#app').innerHTML=`<button class="linkbutton" onclick="go('courses')">‹ Все курсы</button><br><br>`+head(esc(c.name),'Программа, уроки и твой прогресс',`<button class="primary" onclick="lessonForm()">＋ Добавить урок</button>`)+`<div class="layout"><div><div class="card"><div class="bar"><h2>Уроки курса</h2><span class="tag">${ls.filter(done).length} из ${ls.length} завершено</span></div><div class="progress"><i style="width:${ls.length?100*ls.filter(done).length/ls.length:0}%"></i></div>${ls.length?ls.map(l=>`<div class="event" style="--color:${c.color}"><span class="tag">${esc(l.module||'Без модуля')} · ${done(l)?'Завершён':'В процессе'}</span><h3>${esc(l.title)}</h3><button class="linkbutton" ${done(l)||n?.id===l.id ? `onclick="openLesson('${l.id}')">Открыть урок` : 'disabled>По порядку после предыдущих уроков'}</button></div>`).join(''):'<div class="empty">Здесь появится программа курса.<br>Добавь первый урок или открой курс на Зерокодере.</div>'}</div></div><div><div class="card"><h2>Продолжить обучение</h2><p class="muted small">${n?esc(n.title):'Нет добавленных незавершённых уроков'}</p>${n?`<button class="primary" onclick="openLesson('${n.id}')">Продолжить</button>`:''}<hr><a href="${c.url}" target="_blank" rel="noopener">Открыть курс на Зерокодере ↗</a></div></div></div>`}function lessonForm(){dialog(`<h2>Новый урок</h2><form class="form" onsubmit="addLesson(event)"><label>Название<input required name="title"></label><label>Модуль<input name="module"></label><label>Позиция в курсе<input name="order" type="number" min="1" value="${courseLessons(courseId).length+1}" required></label><label>Ссылка на урок<input type="url" name="url" placeholder="https://..."></label><label><input type="checkbox" name="homework" style="width:auto" checked> Есть домашнее задание</label><button class="primary">Добавить урок</button></form>`)}function addLesson(e){e.preventDefault();let f=new FormData(e.target);
   const position=Number(f.get('order'));
   courseLessons(courseId).forEach((lesson,index)=>{lesson.order=index+1+(index+1>=position?1:0)});
-  db.lessons.push({id:crypto.randomUUID(),course:courseId,order:position,title:f.get('title'),module:f.get('module'),url:f.get('url'),homework:f.has('homework'),checklist:[]});save();$('#modal').close();render()}
+  const sourceId=sourceLessonId(f.get('url'));
+  const captured=sourceId&&db.lessons.find(item=>item.captureOnly&&sourceLessonId(item.url)===sourceId);
+  const details={course:courseId,order:position,title:f.get('title'),module:f.get('module'),url:f.get('url'),homework:f.has('homework')};
+  if (captured) Object.assign(captured,details,{captureOnly:false});
+  else db.lessons.push({id:crypto.randomUUID(),...details,checklist:[]});save();$('#modal').close();render()}
 let homeworkVisible = true;
+let homeworkSection = 'assignment';
 function lessonPage() {
   const lesson = db.lessons.find(item => item.id === lessonId);
   if (!lesson) return go('courses');
@@ -65,10 +74,21 @@ function lessonPage() {
 }
 function homeworkPanel(lesson, companion) {
   return `<section class="card lessonbox homework-panel" id="homework-panel" ${homeworkVisible ? '' : 'hidden'}>
-  <header class="homework-header"><div class="row"><h2>Домашнее задание</h2>
+  <header class="homework-header"><div class="row"><h2>Рабочий лист</h2>
   ${companion ? '<button class="linkbutton" onclick="window.close()">Закрыть окно</button>' :
   '<button class="linkbutton" onclick="toggleHomework(false)">Свернуть</button>'}</div></header>
   <div class="homework-inner">
+  <div class="study-tabs" aria-label="Разделы рабочего листа">
+  ${[['assignment','Сдача'],['notes','Конспект'],['ideas','На потом']].map(([id,label])=>
+    `<button type="button" aria-pressed="${homeworkSection===id}" onclick="setHomeworkSection('${id}')">${label}</button>`).join('')}
+  </div>
+  ${homeworkSection==='notes' ? `<h3>Автоконспект</h3><p class="muted small">Собран из текста страницы урока.</p>
+    <div class="auto-notes">${esc(lesson.autoNotes || 'Открой урок в Зерокодере с подключённой панелью. Конспект появится, когда будет доступен текст урока.')}</div>
+    <div class="form"><label>Мой конспект<textarea oninput="setLesson('notes',this.value)">${esc(lesson.notes||'')}</textarea></label>
+    <label>Полезные материалы<textarea oninput="setLesson('resources',this.value)">${esc(lesson.resources||'')}</textarea></label></div>` :
+    homeworkSection==='ideas' ? `<div class="form"><label>Отложенные заметки<textarea oninput="setLesson('ideas',this.value)">${esc(lesson.ideas||'')}</textarea></label></div>
+    ${(lesson.checklist||[]).filter(step=>step.idea).map(step=>`<div class="event"><b>${esc(step.text)}</b><p>${esc(step.idea)}</p></div>`).join('')}` :
+    `<div class="assignment-count">${(lesson.checklist||[]).filter(step=>step.done).length} из ${(lesson.checklist||[]).length} выполнено</div>
   <p class="assignment">${esc(lesson.description || 'Добавь формулировку задания и требования к сдаче.')}</p>
   <details><summary>Редактировать задание</summary><div class="form"><label>Условие задания<textarea oninput="setLesson('description',this.value)" onchange="render()">${esc(lesson.description||'')}</textarea></label></div></details>
   <fieldset><legend>Чек-лист для сдачи</legend>
@@ -84,29 +104,36 @@ function homeworkPanel(lesson, companion) {
     <button class="linkbutton" onclick="removeCheck(${index})" aria-label="Удалить пункт">×</button></div>`).join('')}
   </fieldset>
   <form onsubmit="addCheck(event)" class="form"><label>Новый пункт<input name="text" required></label><button class="secondary">Добавить пункт</button></form>
-  ${lesson.id==='vpa05' ? `<details><summary>Дополнительная практика</summary><ul>${VPA05_HOMEWORK.optional.map(text=>`<li>${esc(text)}</li>`).join('')}</ul></details>` : ''}
-  <hr><div class="form">
-  <label>Конспект<textarea oninput="setLesson('notes',this.value)">${esc(lesson.notes||'')}</textarea></label>
-  <label>Отложенные заметки<textarea oninput="setLesson('ideas',this.value)">${esc(lesson.ideas||'')}</textarea></label>
-  <label>Полезные материалы<textarea oninput="setLesson('resources',this.value)">${esc(lesson.resources||'')}</textarea></label>
-  </div><hr>
+  ${(lesson.optional?.length || lesson.id==='vpa05') ? `<details><summary>Дополнительная практика</summary><ul>${(lesson.optional?.length ? lesson.optional : VPA05_HOMEWORK.optional).map(text=>`<li>${esc(text)}</li>`).join('')}</ul></details>` : ''}
+  <hr>
   <label><input type="checkbox" ${lesson.viewed?'checked':''} onchange="setLesson('viewed',this.checked)"> Урок просмотрен</label>
   ${lesson.homework?`<label><input type="checkbox" ${lesson.submitted?'checked':''} onchange="setLesson('submitted',this.checked)"> Домашка сдана</label>`:''}
-  </div></section>`;
+  `}</div></section>`;
+}
+function setHomeworkSection(section) {
+  homeworkSection=section;
+  render();
 }
 function toggleHomework(visible) {
   homeworkVisible = visible;
   $('#homework-panel').hidden = !visible;
 }
 function setComment(index, value) {
-  db.lessons.find(item => item.id === lessonId).checklist[index].comment = value;
-  save();
+  const lesson=db.lessons.find(item => item.id === lessonId);
+  lesson.checklist[index].comment = value;
+  save(lesson, 'checklist');
 }
-function setLesson(k,v){let l=db.lessons.find(x=>x.id===lessonId);l[k]=v;save()}function addCheck(e){e.preventDefault();let l=db.lessons.find(x=>x.id===lessonId);l.checklist??=[];l.checklist.push({text:new FormData(e.target).get('text'),done:false});save();render()}function toggleCheck(i,v){db.lessons.find(x=>x.id===lessonId).checklist[i].done=v;save()}function removeCheck(i){let x=db.lessons.find(x=>x.id===lessonId).checklist[i];if((x.idea||x.comment)&&!confirm('Удалить пункт вместе с его записями?'))return;db.lessons.find(x=>x.id===lessonId).checklist.splice(i,1);save();render()}function planLesson(id=lessonId){let l=db.lessons.find(x=>x.id===id);if(!l)return;dialog(`<h2>Запланировать урок</h2><p>${esc(l.title)}</p><form class="form" onsubmit="savePlan(event,'${l.id}')"><label>Выбери день<input name="date" type="date" value="${selected}" required></label><button class="primary">Добавить в календарь</button></form>`)}function savePlan(e,id){e.preventDefault();let l=db.lessons.find(x=>x.id===id);let plannedDate=new FormData(e.target).get('date');db.events.push({id:crypto.randomUUID(),date:plannedDate,type:'Мой план',title:l.title,course:l.course,lesson:l.id});save();$('#modal').close();selected=plannedDate;date=dateObj(selected);go('calendar')}
-function knowledge(){$('#app').innerHTML=head('База знаний','Все конспекты, чек-листы, материалы и идеи по урокам')+`<div class="card" style="margin-top:24px"><input class="search" aria-label="Поиск по базе знаний" placeholder="Поиск по теме, курсу или уроку" oninput="filterKnowledge(this.value)"><div id="results"></div></div>`;filterKnowledge('')}function filterKnowledge(q){q=q.toLowerCase();let ls=db.lessons.filter(l=>[l.title,course(l.course)?.name,l.notes,l.resources,l.ideas,l.description,...(l.checklist||[]).flatMap(x=>[x.text,x.idea,x.comment])].join(' ').toLowerCase().includes(q));$('#results').innerHTML=ls.length?ls.map(l=>`<div class="event"><span class="tag">${esc(course(l.course)?.name)}</span><h3>${esc(l.title)}</h3><p class="muted small">${esc((l.notes||l.description||l.ideas||'Записи к уроку появятся здесь').slice(0,180))}</p><button class="linkbutton" onclick="openRecords('${l.id}')">Открыть записи</button></div>`).join(''):'<div class="empty">Ничего не найдено</div>'}function projects(){$('#app').innerHTML=head('Мои проекты','Учебные работы и ссылки на готовые результаты',`<button class="primary" onclick="projectForm()">＋ Добавить проект</button>`)+`<div class="coursegrid">${db.projects.length?db.projects.map(p=>`<div class="card"><div class="course-line" style="--color:#9a8aea"></div><h3>${esc(p.title)}</h3><p class="muted small">${esc(course(p.course)?.name||'Учебный проект')}</p>${safeUrl(p.url)?`<a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">Открыть проект ↗</a><br><br>`:''}${p.lesson?`<button class="linkbutton" onclick="openRecords('${esc(p.lesson)}')">Исходный урок</button>`:''}<br><br><button class="linkbutton small" onclick="deleteProject('${p.id}')">Удалить</button></div>`).join(''):'<div class="card empty">Здесь будут твои готовые работы.<br>Добавь первый проект и ссылку на него.</div>'}</div>`}function projectForm(){dialog(`<h2>Добавить проект</h2><form class="form" onsubmit="addProject(event)"><label>Название<input name="title" required></label><label>Ссылка на демо или файлы<input name="url" type="url"></label><label>Курс<select name="course">${optsCourse()}</select></label><label>Урок<select name="lesson"><option value="">Не указан</option>${db.lessons.map(l=>`<option value="${l.id}">${esc(l.title)}</option>`).join('')}</select></label><button class="primary">Сохранить проект</button></form>`)}function addProject(e){e.preventDefault();db.projects.push({id:crypto.randomUUID(),...Object.fromEntries(new FormData(e.target))});save();$('#modal').close();render()}function deleteProject(id){if(!confirm('Удалить проект?'))return;db.projects=db.projects.filter(p=>p.id!==id);save();render()}function dialog(html){$('#modal').innerHTML=html+'<button class="secondary" style="margin-top:12px" onclick="document.querySelector(\'#modal\').close()">Закрыть</button>';$('#modal').showModal()}
+function setLesson(k,v){let l=db.lessons.find(x=>x.id===lessonId);l[k]=v;save(l,k)}function addCheck(e){e.preventDefault();let l=db.lessons.find(x=>x.id===lessonId);l.checklist??=[];l.checklist.push({text:new FormData(e.target).get('text'),done:false});save(l,'checklist');render()}function toggleCheck(i,v){
+  const lesson=db.lessons.find(x=>x.id===lessonId);
+  lesson.checklist[i].done=v;
+  const count=$('.assignment-count');
+  if (count) count.textContent=lesson.checklist.filter(step=>step.done).length+' из '+lesson.checklist.length+' выполнено';
+  save(lesson,'checklist');
+}function removeCheck(i){let x=db.lessons.find(x=>x.id===lessonId).checklist[i];if((x.idea||x.comment)&&!confirm('Удалить пункт вместе с его записями?'))return;const lesson=db.lessons.find(x=>x.id===lessonId);lesson.checklist.splice(i,1);save(lesson,'checklist');render()}function planLesson(id=lessonId){let l=db.lessons.find(x=>x.id===id);if(!l)return;dialog(`<h2>Запланировать урок</h2><p>${esc(l.title)}</p><form class="form" onsubmit="savePlan(event,'${l.id}')"><label>Выбери день<input name="date" type="date" value="${selected}" required></label><button class="primary">Добавить в календарь</button></form>`)}function savePlan(e,id){e.preventDefault();let l=db.lessons.find(x=>x.id===id);let plannedDate=new FormData(e.target).get('date');db.events.push({id:crypto.randomUUID(),date:plannedDate,type:'Мой план',title:l.title,course:l.course,lesson:l.id});save();$('#modal').close();selected=plannedDate;date=dateObj(selected);go('calendar')}
+function knowledge(){$('#app').innerHTML=head('База знаний','Все конспекты, чек-листы, материалы и идеи по урокам')+`<div class="card" style="margin-top:24px"><input class="search" aria-label="Поиск по базе знаний" placeholder="Поиск по теме, курсу или уроку" oninput="filterKnowledge(this.value)"><div id="results"></div></div>`;filterKnowledge('')}function filterKnowledge(q){q=q.toLowerCase();let ls=db.lessons.filter(l=>[l.title,course(l.course)?.name,l.autoNotes,l.notes,l.resources,l.ideas,l.description,...(l.checklist||[]).flatMap(x=>[x.text,x.idea,x.comment])].join(' ').toLowerCase().includes(q));$('#results').innerHTML=ls.length?ls.map(l=>`<div class="event"><span class="tag">${esc(course(l.course)?.name)}</span><h3>${esc(l.title)}</h3><p class="muted small">${esc((l.notes||l.autoNotes||l.description||l.ideas||'Записи к уроку появятся здесь').slice(0,180))}</p><button class="linkbutton" onclick="openRecords('${l.id}')">Открыть записи</button></div>`).join(''):'<div class="empty">Ничего не найдено</div>'}function projects(){$('#app').innerHTML=head('Мои проекты','Учебные работы и ссылки на готовые результаты',`<button class="primary" onclick="projectForm()">＋ Добавить проект</button>`)+`<div class="coursegrid">${db.projects.length?db.projects.map(p=>`<div class="card"><div class="course-line" style="--color:#9a8aea"></div><h3>${esc(p.title)}</h3><p class="muted small">${esc(course(p.course)?.name||'Учебный проект')}</p>${safeUrl(p.url)?`<a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">Открыть проект ↗</a><br><br>`:''}${p.lesson?`<button class="linkbutton" onclick="openRecords('${esc(p.lesson)}')">Исходный урок</button>`:''}<br><br><button class="linkbutton small" onclick="deleteProject('${p.id}')">Удалить</button></div>`).join(''):'<div class="card empty">Здесь будут твои готовые работы.<br>Добавь первый проект и ссылку на него.</div>'}</div>`}function projectForm(){dialog(`<h2>Добавить проект</h2><form class="form" onsubmit="addProject(event)"><label>Название<input name="title" required></label><label>Ссылка на демо или файлы<input name="url" type="url"></label><label>Курс<select name="course">${optsCourse()}</select></label><label>Урок<select name="lesson"><option value="">Не указан</option>${db.lessons.map(l=>`<option value="${l.id}">${esc(l.title)}</option>`).join('')}</select></label><button class="primary">Сохранить проект</button></form>`)}function addProject(e){e.preventDefault();db.projects.push({id:crypto.randomUUID(),...Object.fromEntries(new FormData(e.target))});save();$('#modal').close();render()}function deleteProject(id){if(!confirm('Удалить проект?'))return;db.projects=db.projects.filter(p=>p.id!==id);save();render()}function dialog(html){$('#modal').innerHTML=html+'<button class="secondary" style="margin-top:12px" onclick="document.querySelector(\'#modal\').close()">Закрыть</button>';$('#modal').showModal()}
 function addSteps(e){e.preventDefault();let l=db.lessons.find(x=>x.id===lessonId);let items=new FormData(e.target).get('steps').split(/\n+/).map(x=>x.trim().replace(/^(?:[-•*]|\d+[.)])\s*/,'' )).filter(Boolean);l.checklist??=[];items.forEach(text=>l.checklist.push({text,done:false}));save();render()}
-function setIdea(i,v){let x=db.lessons.find(x=>x.id===lessonId).checklist[i];x.idea=v;if(!v.trim())x.ideaDone=false;save()}
-function toggleIdea(lesson,index,checked){let l=db.lessons.find(x=>x.id===lesson);if(!l||!l.checklist?.[index])return;l.checklist[index].ideaDone=checked;save();render()}
+function setIdea(i,v){const lesson=db.lessons.find(x=>x.id===lessonId);const step=lesson.checklist[i];step.idea=v;if(!v.trim())step.ideaDone=false;save(lesson,'checklist')}
+function toggleIdea(lesson,index,checked){let l=db.lessons.find(x=>x.id===lesson);if(!l||!l.checklist?.[index])return;l.checklist[index].ideaDone=checked;save(l,'checklist');render()}
 function perfection(){let entries=db.lessons.flatMap(l=>(l.checklist||[]).map((x,i)=>({l,x,i})).filter(a=>a.x.idea?.trim()));$('#app').innerHTML=head('Дань перфекционисту','Идеи для доработки, которые могут подождать')+`<div style="margin-top:24px">${entries.length?entries.map(({l,x,i})=>`<div class="card event"><label><input type="checkbox" ${x.ideaDone?'checked':''} onchange="toggleIdea('${esc(l.id)}',${i},this.checked)"> ${esc(x.idea)}</label><div class="small muted">${esc(course(l.course)?.name||'Курс')} · ${esc(l.title)}</div><p class="small">Шаг: ${esc(x.text)}</p><button class="linkbutton" onclick="openLesson('${esc(l.id)}')">Вернуться к уроку</button></div>`).join(''):'<div class="card empty">Пока идей нет. Добавь идею к любому пункту чек-листа.</div>'}</div>`}
 function backupPage(){$('#app').innerHTML=head('Копия данных','Перенос и резервное сохранение')+`<div class="card" style="margin-top:24px"><h2>Сохранить копию</h2><p>Скачай файл и загрузи его на Яндекс Диск. На другом устройстве скачай этот файл и выбери его здесь. Автоматической синхронизации пока нет.</p><button class="primary" onclick="exportBackup()">Скачать копию</button><hr><h2>Загрузить копию</h2><p>Данные из файла заменят текущие записи этого браузера. Сначала сохрани отдельную копию текущих данных, если они нужны.</p><input type="file" accept="application/json,.json" onchange="importBackup(this)"></div>`}
 function exportBackup(){let blob=new Blob([JSON.stringify({format:'study-space-backup',version:1,data:db},null,2)],{type:'application/json'});let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='study-space-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
@@ -141,14 +168,26 @@ window.addEventListener('storage', event => {
   db = JSON.parse(event.newValue);
   if (!document.activeElement?.matches('textarea,input,select')) render();
 });
+const legacyVpa06=db.lessons.find(lesson=>lesson.id==='vpa06'&&!lesson.url);
+if (legacyVpa06) legacyVpa06.url=LESSON_ORIGIN+LESSON_PATH+'?id=349871419';
 db.lessons.forEach(populateHomework);
 save();
 window.addEventListener('zerocoder-homework-sync', event => {
-  const lesson = db.lessons.find(item => item.id === 'vpa05');
-  if (!lesson || !event.detail) return;
-  let value;
-  try { value = JSON.parse(event.detail); } catch { return; }
-  if (!value || typeof value !== 'object') return;
+  let payload;
+  try { payload = JSON.parse(event.detail); } catch { return; }
+  if (!payload || typeof payload !== 'object') return;
+  const {id=FIRST_VPA_ID, value=payload} = payload;
+  if (!/^\d+$/.test(id)) return;
+  let lesson = db.lessons.find(item => sourceLessonId(item.url) === id);
+  const source=value.source;
+  if (!lesson && source && sourceLessonId(source.url) === id && Array.isArray(source.courses)) {
+    const courseInfo=source.courses.find(item=>course(item.id));
+    if (!courseInfo) return;
+    lesson = {id:'captured-'+id, course:courseInfo.id, module:source.courses.at(-1)?.text,
+      title:source.title,url:source.url,homework:source.hasMission,captureOnly:true};
+    db.lessons.push(lesson);
+  }
+  if (!lesson) return;
   for (const field of SHARED_HOMEWORK_FIELDS) {
     if (Object.hasOwn(value, field)) lesson[field] = value[field];
   }

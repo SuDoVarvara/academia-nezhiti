@@ -1,11 +1,15 @@
 (async () => {
   const extension = globalThis.browser ?? globalThis.chrome;
-  if (new URL(location.href).searchParams.get('id') !== '349871418') return;
+  const source = readCourseLesson(document, location.href);
+  if (!source || document.getElementById('zerocoder-study-companion')) return;
 
-  const key = 'vpa05Homework';
-  const record = await extension.storage.local.get([key, 'vpa05PanelOpen']);
-  let lesson = {id: 'vpa05', ...record[key]};
-  populateHomework(lesson);
+  const key = homeworkStorageKey(source.id);
+  const panelKey = 'studyPanelOpen';
+  const record = await extension.storage.local.get([key, panelKey, 'vpa05PanelOpen', 'studyLessonIndex']);
+  let lesson = {id: source.id === FIRST_VPA_ID ? 'vpa05' : source.id, ...record[key]};
+  mergeCourseLesson(lesson, source);
+  const index = record.studyLessonIndex || {};
+  index[source.id] = true;
   const host = document.createElement('div');
   host.id = 'zerocoder-study-companion';
   document.body.append(host);
@@ -24,7 +28,17 @@
     header{position:sticky;top:0;background:#f3e8fa;border-bottom:1px solid #e8dfeb;padding:15px 19px;display:flex;align-items:center;justify-content:space-between;gap:12px}
     h2{font:700 23px/1.2 Georgia,serif;margin:0}
     h3{margin:18px 0 4px;font-size:16px}
-    main{padding:10px 19px 24px}
+    main{padding:0 18px 24px}
+    .cover{margin:0 -18px 16px;padding:15px 19px 18px;background:#ffe5a7;border-bottom:3px solid #352347}
+    .cover p{font-size:13px;font-weight:700;margin:3px 0 0}
+    .cover h2{text-shadow:2px 2px #fff5d5}
+    header{background:#292039;color:#fff}
+    header h2{color:#fff;font:750 16px/1.2 system-ui}
+    .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+    .tabs button[aria-pressed=true]{background:#352347;color:#fff;border-color:#352347}
+    .extract{white-space:pre-wrap;padding:10px 12px;border-left:4px solid #459676;background:#ecf7ef;border-radius:4px}
+    .counter{font-size:13px;color:#604c73}
+
     label,summary{display:block;color:#533875;font-weight:650}
     label textarea,label input:not([type=checkbox]){width:100%;box-sizing:border-box}
     textarea,input:not([type=checkbox]){border:1px solid #d5c3e3;border-radius:8px;background:white;padding:8px 9px;margin:6px 0;color:#352347}
@@ -38,9 +52,9 @@
   root.append(panelStyle);
   const launcher = document.createElement('button');
   launcher.className = 'launcher';
-  launcher.textContent = 'Домашка VPa05';
+  launcher.textContent = 'Рабочий лист';
   const panel = document.createElement('aside');
-  panel.setAttribute('aria-label', 'Домашнее задание VPa05');
+  panel.setAttribute('aria-label', 'Рабочий лист: ' + source.title);
   root.append(launcher, panel);
 
   function save() {
@@ -50,14 +64,34 @@
     panel.hidden = !visible;
     launcher.hidden = visible;
     document.body.classList.toggle('zerocoder-study-panel-open', visible);
-    extension.storage.local.set({vpa05PanelOpen: visible});
+    extension.storage.local.set({[panelKey]: visible});
   }
   function escape(value = '') {
     return String(value).replace(/[&<>"']/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   }
+  let section = 'assignment';
   function render() {
-    panel.innerHTML = `<header><h2>Домашнее задание</h2><button type="button" class="close">Свернуть</button></header>
-      <main><p>${escape(lesson.description)}</p><h3>Чек-лист для сдачи</h3>
+    const count = lesson.checklist.filter(step => step.done).length;
+    panel.innerHTML = `<header><h2>Рабочий лист</h2><button type="button" class="close">Свернуть</button></header>
+      <main>
+        <div class="cover"><h2>${escape(source.title)}</h2><p>${escape(source.courses.at(-1)?.text || '')}</p></div>
+        <div class="tabs" aria-label="Разделы рабочего листа">
+          ${[['assignment','Сдача'],['notes','Конспект'],['ideas','На потом']].map(([id,label])=>
+            `<button type="button" data-section="${id}" aria-pressed="${section===id}">${label}</button>`).join('')}
+        </div>
+        ${section === 'assignment' ? assignment(count) : section === 'notes' ?
+          `<h3>Автоконспект</h3><p class="counter">Собран из текста страницы урока.</p>
+          <div class="extract">${escape(lesson.autoNotes || 'В этом уроке пока нет доступного текста для конспекта.')}</div>
+          <label>Мой конспект<textarea data-field="notes">${escape(lesson.notes)}</textarea></label>
+          <label>Полезные материалы<textarea data-field="resources">${escape(lesson.resources)}</textarea></label>` :
+          `<h3>Отложенные заметки</h3><label>Идеи к уроку<textarea data-field="ideas">${escape(lesson.ideas)}</textarea></label>
+          ${lesson.checklist.map((step,index)=>step.idea ? `<div class="step" data-step="${index}"><b>${escape(step.text)}</b><textarea aria-label="Отложенная заметка к пункту ${index+1}" data-field="idea">${escape(step.idea)}</textarea></div>` : '').join('')}`}
+      </main>`;
+  }
+  function assignment(count) {
+    return `<h3>Чек-лист для сдачи</h3><p class="counter">${count} из ${lesson.checklist.length} выполнено</p>
+      <p>${escape(lesson.description || (source.hasMission ?
+      'Пункты собраны из задания Зерокодера.' : 'На странице урока не найдено задание для сдачи.'))}</p>
       ${lesson.checklist.map((step,index) => `<div class="step" data-step="${index}">
       <label><input type="checkbox" ${step.done ? 'checked' : ''}>${escape(step.text)}</label>
       <details ${step.comment ? 'open' : ''}><summary>Комментарий к пункту</summary>
@@ -66,21 +100,23 @@
       <textarea aria-label="Отложенная заметка к пункту ${index+1}" data-field="idea">${escape(step.idea)}</textarea></details>
       </div>`).join('')}
       <form><label>Новый пункт<input name="step" required></label><button>Добавить пункт</button></form>
-      <details><summary>Дополнительная практика</summary><ul>${VPA05_HOMEWORK.optional.map(text=>`<li>${escape(text)}</li>`).join('')}</ul></details>
-      <h3>Записи к уроку</h3>
-      <label>Конспект<textarea data-field="notes">${escape(lesson.notes)}</textarea></label>
-      <label>Отложенные заметки<textarea data-field="ideas">${escape(lesson.ideas)}</textarea></label>
-      <label>Полезные материалы<textarea data-field="resources">${escape(lesson.resources)}</textarea></label></main>`;
+      ${lesson.optional.length ? `<details><summary>Дополнительная практика</summary><ul>${lesson.optional.map(text=>`<li>${escape(text)}</li>`).join('')}</ul></details>` : ''}`;
   }
   launcher.addEventListener('click', () => show(true));
   panel.addEventListener('click', event => {
     if (event.target.matches('.close')) show(false);
+    if (event.target.matches('[data-section]')) {
+      section = event.target.dataset.section;
+      render();
+    }
   });
   panel.addEventListener('input', event => {
     const target = event.target;
     const step = target.closest('[data-step]');
     if (target.matches('input[type=checkbox]') && step) {
       lesson.checklist[Number(step.dataset.step)].done = target.checked;
+      const count = lesson.checklist.filter(item => item.done).length;
+      panel.querySelector('.counter').textContent = count + ' из ' + lesson.checklist.length + ' выполнено';
     } else if (target.matches('textarea[data-field]')) {
       const field = target.dataset.field;
       if (step) lesson.checklist[Number(step.dataset.step)][field] = target.value;
@@ -100,11 +136,11 @@
     if (area !== 'local' || !changes[key]?.newValue) return;
     const updated = changes[key].newValue;
     if (JSON.stringify(updated) === JSON.stringify(sharedHomework(lesson))) return;
-    lesson = {id:'vpa05', ...updated};
-    populateHomework(lesson);
+    lesson = {id:lesson.id, ...updated};
+    mergeCourseLesson(lesson, source);
     if (!root.activeElement?.matches('textarea,input')) render();
   });
   render();
-  show(record.vpa05PanelOpen ?? true);
-  if (!record[key]) await save();
+  show(record[panelKey] ?? record.vpa05PanelOpen ?? true);
+  await extension.storage.local.set({[key]: sharedHomework(lesson), studyLessonIndex:index});
 })();
